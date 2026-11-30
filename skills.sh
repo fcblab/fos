@@ -45,6 +45,7 @@ pnpm dlx skills add openai/skills \
   -a codex claude-code -g -y </dev/null
 
 # Cloudflare
+pnpm add -g wrangler@latest
 pnpm dlx skills add cloudflare/skills \
   --skill cloudflare frameworks-on-cloudflare workers-best-practices wrangler \
   -a codex claude-code -g -y </dev/null

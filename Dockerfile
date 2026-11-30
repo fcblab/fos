@@ -72,11 +72,11 @@ RUN --mount=type=bind,source=config,target=/tmp/config \
     && install -Dm644 /tmp/config/t3.json /root/.config/foxos/t3.json
 
 # Install integrations at build time without stdin.
-COPY --chmod=755 skills.sh /usr/local/bin/skills.sh
+COPY --chmod=755 skills.sh /usr/local/bin/foxos-skills.sh
 
 RUN --mount=type=cache,target=/root/.cache/pnpm \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
-    /usr/local/bin/skills.sh
+    /usr/local/bin/foxos-skills.sh
 
 # http://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md Plugin
 RUN --mount=type=cache,target=/root/.npm \
