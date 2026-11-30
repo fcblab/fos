@@ -6,7 +6,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV LANG=C.UTF-8 \
     TZ=America/Los_Angeles \
-    PATH="/root/.local/bin:/root/.bun/bin:/root/go/bin:/root/.cargo/bin:/opt/java/bin:${PATH}" \
+    PATH="/root/.local/bin:/root/.local/share/pnpm/bin:/root/.bun/bin:/root/go/bin:/root/.cargo/bin:/opt/java/bin:${PATH}" \
     JAVA_HOME="/opt/java" \
     NPM_CONFIG_AUDIT=false \
     NPM_CONFIG_FUND=false \
@@ -72,16 +72,11 @@ RUN --mount=type=bind,source=config,target=/tmp/config \
     && install -Dm644 /tmp/config/t3.json /root/.config/foxos/t3.json
 
 # Install integrations at build time without stdin.
-# https://context7.com/docs/clients/cli CLI + Skill
-RUN --mount=type=cache,target=/root/.npm \
-    npm install -g ctx7@latest \
-    && npx -y skills add upstash/context7 --skill find-docs \
-        --agent codex claude-code --global --yes </dev/null
+COPY --chmod=755 skills.sh /usr/local/bin/skills.sh
 
-# https://exa.ai/docs/get-started/agent-skills/overview Skill
-RUN --mount=type=cache,target=/root/.npm \
-    npx -y skills add exa-labs/agent-skills --skill exa-search exa-contents \
-        --agent codex claude-code --global --yes </dev/null
+RUN --mount=type=cache,target=/root/.cache/pnpm \
+    --mount=type=cache,target=/root/.local/share/pnpm/store \
+    /usr/local/bin/skills.sh
 
 # http://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md Plugin
 RUN --mount=type=cache,target=/root/.npm \
