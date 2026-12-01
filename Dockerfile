@@ -72,6 +72,9 @@ RUN --mount=type=bind,source=config,target=/tmp/config \
     && install -Dm644 /tmp/config/t3.json /root/.config/foxos/t3.json
 
 # Install integrations at build time without stdin.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g ctx7@latest wrangler@latest
+
 COPY --chmod=755 skills.sh /usr/local/bin/foxos-skills.sh
 
 RUN --mount=type=cache,target=/root/.cache/pnpm \

@@ -3,7 +3,6 @@ set -euo pipefail
 
 # Search
 # https://context7.com/docs/clients/cli
-pnpm add -g ctx7@latest
 pnpm dlx skills add upstash/context7 \
   --skill find-docs \
   -a codex claude-code -g -y </dev/null
@@ -45,7 +44,6 @@ pnpm dlx skills add openai/skills \
   -a codex claude-code -g -y </dev/null
 
 # Cloudflare
-pnpm add -g wrangler@latest
 pnpm dlx skills add cloudflare/skills \
   --skill cloudflare frameworks-on-cloudflare workers-best-practices wrangler \
   -a codex claude-code -g -y </dev/null
