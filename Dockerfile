@@ -81,16 +81,6 @@ RUN --mount=type=cache,target=/root/.cache/pnpm \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
     /usr/local/bin/foxos-skills.sh
 
-# http://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md Plugin
-RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=cache,target=/root/.bun/install/cache \
-    codex plugin marketplace add DietrichGebert/ponytail </dev/null \
-    && codex plugin add ponytail@ponytail </dev/null \
-    && claude plugin marketplace add DietrichGebert/ponytail </dev/null \
-    && claude plugin install ponytail@ponytail </dev/null \
-    && omp plugin marketplace add DietrichGebert/ponytail </dev/null \
-    && omp plugin install ponytail@ponytail </dev/null
-
 # https://www.rtk-ai.app/docs/getting-started/installation/ AGENTS.md + Hook
 RUN curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh \
     && rtk init -g --codex </dev/null \
