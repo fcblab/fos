@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/root/.npm \
 
 USER fox
 ENV HOME=/home/fox
-ENV PATH="${HOME}/.local/bin:${HOME}/.local/share/pnpm/bin:${HOME}/.bun/bin:${HOME}/go/bin:${HOME}/.cargo/bin:${PATH}" \
+ENV PATH="${HOME}/.local/bin:${HOME}/.local/share/pnpm/bin:${HOME}/.bun/bin:${HOME}/go/bin:${HOME}/.cargo/bin:${PATH}:/usr/lib/rustup/bin" \
     BUN_INSTALL="${HOME}/.bun"
 WORKDIR /home/fox
 

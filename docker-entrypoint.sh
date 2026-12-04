@@ -3,20 +3,20 @@ set -e
 
 script_dir="$(dirname "$0")"
 
-if [ "${AUTO_INSTALL_GO:-true}" = "true" ]; then
-    "${script_dir}/env/go.sh"
+if [ "${AUTO_INSTALL_GO:-}" = "true" ]; then
+    "${script_dir}/env/go.sh" >&2
 fi
-if [ "${AUTO_INSTALL_NODE:-true}" = "true" ]; then
-    "${script_dir}/env/node.sh"
+if [ "${AUTO_INSTALL_NODE:-}" = "true" ]; then
+    "${script_dir}/env/node.sh" >&2
 fi
-if [ "${AUTO_INSTALL_PYTHON:-true}" = "true" ]; then
-    "${script_dir}/env/python.sh"
+if [ "${AUTO_INSTALL_PYTHON:-}" = "true" ]; then
+    "${script_dir}/env/python.sh" >&2
 fi
-if [ "${AUTO_INSTALL_JAVA:-true}" = "true" ]; then
-    "${script_dir}/env/java.sh"
+if [ "${AUTO_INSTALL_JAVA:-}" = "true" ]; then
+    "${script_dir}/env/java.sh" >&2
 fi
-if [ "${AUTO_INSTALL_RUST:-true}" = "true" ]; then
-    "${script_dir}/env/rust.sh"
+if [ "${AUTO_INSTALL_RUST:-}" = "true" ]; then
+    "${script_dir}/env/rust.sh" >&2
 fi
 
 "${script_dir}/foxos-config.sh"
