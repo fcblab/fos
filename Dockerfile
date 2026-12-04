@@ -70,7 +70,7 @@ RUN curl -fsSL https://claude.ai/install.sh | bash \
 
 # Install Oh My Pi
 RUN --mount=type=cache,target=/home/fox/.bun/install/cache,uid=1000,gid=1000 \
-    && bun install -g @oh-my-pi/pi-coding-agent@latest \
+    bun install -g @oh-my-pi/pi-coding-agent@latest \
     && omp --version
 
 # Install T3 Code
