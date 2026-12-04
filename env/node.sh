@@ -1,15 +1,21 @@
 #!/bin/bash
 set -euo pipefail
 
-sudo pacman -S --needed --noconfirm nodejs
+if ! pacman -Q nodejs npm pnpm bun >/dev/null 2>&1; then
+    sudo pacman -S --needed --noconfirm nodejs npm pnpm bun
+fi
+node --version >/dev/null
+npm --version >/dev/null
+pnpm --version >/dev/null
+bun --version >/dev/null
 
-serena_state_dir="${HOME}/.local/state/foxos"
-if command -v serena >/dev/null 2>&1 && [ ! -f "${serena_state_dir}/typescript-installed" ]; then
+if command -v serena >/dev/null 2>&1 && [ ! -d "${HOME}/.serena/language_servers/static/TypeScriptLanguageServer" ]; then
     serena download-ls-dependencies typescript </dev/null
-    mkdir -p "${serena_state_dir}"
-    touch "${serena_state_dir}/typescript-installed"
 fi
 
 if ! command -v wrangler >/dev/null 2>&1; then
     sudo npm install -g wrangler@latest
 fi
+wrangler --version >/dev/null
+
+printf '%s\n' 'Node.js installation complete.'
