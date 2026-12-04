@@ -6,3 +6,4 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 AuthorizedKeysFile .ssh/foxos_authorized_keys
 UsePAM yes
+Subsystem sftp internal-sftp
