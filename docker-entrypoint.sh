@@ -1,6 +1,17 @@
 #!/bin/bash
 set -e
 
+# Migrate root-owned data from older containers in the Compose mounts.
+for mount_dir in \
+    /home/fox/.codex/{sessions,archived_sessions} \
+    /home/fox/.claude/{projects,file-history,plans,tasks,agent-memory} \
+    /home/fox/.omp/agent/{sessions,blobs} \
+    /home/fox/.t3/{userdata,projects,worktrees}; do
+    if mountpoint -q -- "$mount_dir"; then
+        sudo find "$mount_dir" -xdev -uid 0 -exec chown -h --from=0 fox:fox -- {} +
+    fi
+done
+
 script_dir="$(dirname "$0")"
 
 if [ "${AUTO_INSTALL_GO:-}" = "true" ]; then

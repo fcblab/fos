@@ -13,7 +13,7 @@ for component in rustfmt clippy rust-analyzer rust-src; do
         break
     fi
 done
-rustup default stable
+rustup default stable >/dev/null 2>&1
 rustup run stable rustc --version >/dev/null
 rustup run stable cargo --version >/dev/null
 rustup run stable rustfmt --version >/dev/null

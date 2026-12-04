@@ -123,12 +123,7 @@ These host paths are relative to the directory containing `compose.yaml` and are
 | `./claude-data/{projects,file-history,plans,tasks,agent-memory}` | Corresponding subdirectories under `/home/fox/.claude/` | Claude Code projects, history, plans, tasks, and memory |
 | `./omp-data/agent/{sessions,blobs}` | Corresponding subdirectories under `/home/fox/.omp/agent/` | OMP sessions and attachment data |
 
-Ensure UID/GID `1000:1000` can write to the mounted paths before recreating the container. To transfer root-owned entries from an earlier container on a standard Linux Docker install, run this on the host from the repository root after stopping the old container.
-
-```bash
-sudo chown -R --from=0 1000:1000 \
-  workspace worktrees t3-data codex-data claude-data omp-data
-```
+At startup, FoxOS transfers root-owned entries in these bind mounts to `fox` (UID/GID `1000:1000`). This updates ownership on the host. Entries owned by other users keep their ownership and need to be writable by `fox` where the container writes data.
 
 Saved project paths under `/root/.t3` may need to be reopened using `/home/fox/.t3`. If a linked Git worktree still points to an old absolute path, run `git worktree repair` from the main checkout with the worktree's new path.
 
