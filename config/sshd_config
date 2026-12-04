@@ -1,0 +1,8 @@
+AllowUsers fox
+PermitRootLogin no
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthorizedKeysFile .ssh/foxos_authorized_keys
+UsePAM yes

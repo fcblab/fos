@@ -12,12 +12,9 @@ ENV LANG=C.UTF-8 \
 
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     pacman -Syu --noconfirm --needed \
-        tzdata curl wget git unzip zip sudo \
+        tzdata curl wget git unzip sudo \
         jq go-yq ripgrep fd tree \
-        openssh \
-        python python-pip uv \
-        nodejs npm pnpm \
-        go go-tools
+        npm pnpm bun uv
 
 # Create the runtime user and install yay as that user.
 RUN groupadd --gid 1000 fox \
@@ -56,7 +53,8 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # Install integrations at build time without stdin.
 RUN --mount=type=cache,target=/root/.npm \
-    npm install -g ctx7@latest wrangler@latest
+    npm install -g ctx7@latest \
+    && ctx7 -v
 
 USER fox
 ENV HOME=/home/fox
@@ -64,16 +62,14 @@ ENV PATH="${HOME}/.local/bin:${HOME}/.local/share/pnpm/bin:${HOME}/.bun/bin:${HO
     BUN_INSTALL="${HOME}/.bun"
 WORKDIR /home/fox
 
-RUN mkdir -p .bun/install .cache .local/share/pnpm go/pkg
+RUN mkdir -p .bun/install .cache .local/share/pnpm
 
 # Install Claude Code
 RUN curl -fsSL https://claude.ai/install.sh | bash \
     && claude --version
 
-# Install Bun and Oh My Pi
+# Install Oh My Pi
 RUN --mount=type=cache,target=/home/fox/.bun/install/cache,uid=1000,gid=1000 \
-    curl -fsSL https://bun.sh/install | bash \
-    && bun --version \
     && bun install -g @oh-my-pi/pi-coding-agent@latest \
     && omp --version
 
@@ -114,17 +110,14 @@ RUN --mount=type=cache,target=/home/fox/.npm,uid=1000,gid=1000 \
 
 # https://oraios.github.io/serena/02-usage/010_installation.html MCP
 RUN --mount=type=cache,target=/home/fox/.cache/uv,uid=1000,gid=1000 \
-    --mount=type=cache,target=/home/fox/.cache/go-build,uid=1000,gid=1000 \
-    --mount=type=cache,target=/home/fox/go/pkg/mod,uid=1000,gid=1000 \
     --mount=type=cache,target=/home/fox/.npm,uid=1000,gid=1000 \
     UV_LINK_MODE=copy uv tool install -p 3.13 serena-agent \
     && serena init </dev/null \
-    && go install golang.org/x/tools/gopls@latest \
-    && serena download-ls-dependencies typescript </dev/null \
     && serena setup codex </dev/null \
     && serena setup claude-code </dev/null
 
 # Entrypoint
+COPY --chmod=644 config/sshd_config /etc/ssh/foxos_sshd_config
 COPY --chmod=755 config.sh /usr/local/bin/foxos-config.sh
 COPY --chmod=755 env/ /usr/local/bin/env/
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

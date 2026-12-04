@@ -9,12 +9,18 @@ services:
     security_opt:
       - seccomp:unconfined
     environment:
+      # ---------------- SSH ----------------
+      SSH_PORT: "${SSH_PORT:-2222}"
+      SSH_PUBLIC_KEY: "${SSH_PUBLIC_KEY:-}"
       # ---------------- Git ----------------
       GIT_USER_NAME: "${GIT_USER_NAME:-}"
       GIT_USER_EMAIL: "${GIT_USER_EMAIL:-}"
       # ---------------- Toolchains ----------------
-      # AUTO_INSTALL_JAVA: "true"
-      # AUTO_INSTALL_RUST: "true"
+      AUTO_INSTALL_GO: "${AUTO_INSTALL_GO:-}"
+      AUTO_INSTALL_NODE: "${AUTO_INSTALL_NODE:-}"
+      AUTO_INSTALL_PYTHON: "${AUTO_INSTALL_PYTHON:-}"
+      AUTO_INSTALL_JAVA: "${AUTO_INSTALL_JAVA:-}"
+      AUTO_INSTALL_RUST: "${AUTO_INSTALL_RUST:-}"
       # ---------------- Codex ----------------
       CODEX_BASE_URL: https://api.openai.com/v1
       CODEX_AUTH_TOKEN: xxx

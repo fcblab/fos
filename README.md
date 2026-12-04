@@ -12,9 +12,9 @@ An Arch Linux container for AI-assisted development with Codex, Claude Code, Oh 
 
 The base image is `archlinux:base-devel`, and the default time zone is `America/Los_Angeles`. The build commands target `linux/amd64`. The container runs as `fox` (UID and GID `1000`) with home directory `/home/fox`.
 
-Java and Rust are installed at container startup by `env/java.sh` and `env/rust.sh`, before agent configuration and T3 Code. The first start requires network access and waits for both installations. Successful installations are marked and skipped on subsequent starts; installation failures stop startup. These toolchains are not bind-mounted by Compose, so recreating the container installs them again.
+At startup, scripts in `env/` install the enabled toolchains and language services before agent configuration and T3 Code. The image includes npm, pnpm, Bun, and uv. Arch's npm package pulls in Node.js. The first startup with an installer enabled requires network access, and an installation failure stops startup. These startup installations live in the container, so recreating it installs them again.
 
-Set `AUTO_INSTALL_JAVA=false` or `AUTO_INSTALL_RUST=false` to disable automatic installation of that toolchain. Both default to `true`; only the exact value `true` enables installation. Disabling installation does not remove an already installed toolchain.
+Set the corresponding `AUTO_INSTALL_*` variable to `false` to skip an installer. Each defaults to `true` when unset or empty. Among nonempty values, only `true` runs the installer.
 
 ## Quick start
 
@@ -66,12 +66,24 @@ omp
 
 The default working directory is `/home/fox/.t3/projects`, mapped to `./workspace` on the host. Enter a project directory before starting an agent.
 
+### Connect over SSH
+
+Set `SSH_PUBLIC_KEY` to the contents of your public key file in the Compose `.env` file. Set `SSH_PORT` to override the default port `2222`. With host networking, SSH listens on the host port directly. Recreate the container to apply the settings, then connect as `fox`.
+
+```bash
+ssh -p 2222 fox@<docker-host>
+```
+
+The SSH server accepts public-key authentication for `fox` only. The container generates SSH host keys on first enablement and reuses them until the container is recreated.
+
 ## Environment variables
 
 Set these values under `environment` in `compose.yaml`:
 
 | Variable | Default or current configuration | Purpose |
 | --- | --- | --- |
+| `SSH_PORT` | `2222` | Port for the SSH server |
+| `SSH_PUBLIC_KEY` | Empty | Starts SSH and authorizes this public key for `fox` when set |
 | `GIT_USER_NAME` | Empty | Sets Git's global `user.name` at startup when provided |
 | `GIT_USER_EMAIL` | Empty | Sets Git's global `user.email` at startup when provided |
 | `CODEX_BASE_URL` | Empty string by default in the script | Custom API endpoint for Codex and OMP |
@@ -84,6 +96,9 @@ Set these values under `environment` in `compose.yaml`:
 | `CC_THINKING_LEVEL` | `medium` | Claude Code model thinking level |
 | `CONTEXT7_API_KEY` | `xxx` in Compose | Context7 credential |
 | `EXA_API_KEY` | `xxx` in Compose | Exa credential |
+| `AUTO_INSTALL_GO` | `true` | Installs Go, go-tools, and gopls at startup |
+| `AUTO_INSTALL_NODE` | `true` | Runs the Node.js installer and downloads Serena's TypeScript language service at startup |
+| `AUTO_INSTALL_PYTHON` | `true` | Installs Python and pip at startup |
 | `AUTO_INSTALL_JAVA` | `true` | Automatically installs Liberica JDK 25 at startup only when set to `true` |
 | `AUTO_INSTALL_RUST` | `true` | Automatically installs Rust and its components at startup only when set to `true` |
 | `START_T3CODE` | `true` | Starts T3 Code automatically only when set to `true` |
@@ -176,7 +191,7 @@ docker compose down
 ├── compose.yaml            # Service, environment, networking, and data mounts
 ├── config/                 # Agent configuration templates installed at build time
 ├── config.sh               # Writes environment variables into configuration at startup
-├── env/                    # Java and Rust installers run at startup
+├── env/                    # Development environment installers run at startup
 └── docker-entrypoint.sh    # Installs toolchains, applies configuration, starts T3, and runs the container command
 ```
 
