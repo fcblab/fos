@@ -33,6 +33,16 @@ fi
 "${script_dir}/foxos-config.sh"
 
 if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
+    # Package installation hooks use the container's machine ID for tmpfiles specifiers.
+    if ! systemd-id128 machine-id >/dev/null 2>&1; then
+        machine_id="$(systemd-id128 new)"
+        printf '%s\n' "$machine_id" | sudo tee /etc/machine-id >/dev/null
+    fi
+
+    # The container starts services directly without a systemd manager.
+    sudo install -d /etc/pacman.d/hooks
+    sudo ln -sfn /dev/null /etc/pacman.d/hooks/30-systemd-daemon-reload-system.hook
+    sudo ln -sfn /dev/null /etc/pacman.d/hooks/30-systemd-daemon-reload-user.hook
     sudo pacman -S --needed --noconfirm openssh
 
     ssh_port="${SSH_PORT:-2222}"
