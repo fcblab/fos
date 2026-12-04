@@ -10,6 +10,12 @@ ENV LANG=C.UTF-8 \
     NPM_CONFIG_AUDIT=false \
     NPM_CONFIG_FUND=false
 
+# The container starts services directly without a systemd manager or journal.
+RUN install -d /etc/pacman.d/hooks /etc/tmpfiles.d \
+    && ln -sfn /dev/null /etc/pacman.d/hooks/30-systemd-daemon-reload-system.hook \
+    && ln -sfn /dev/null /etc/pacman.d/hooks/30-systemd-daemon-reload-user.hook \
+    && ln -sfn /dev/null /etc/tmpfiles.d/journal-nocow.conf
+
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     pacman -Syu --noconfirm --needed \
         tzdata curl wget git unzip sudo \
