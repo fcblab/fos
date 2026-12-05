@@ -1,14 +1,14 @@
 ## Engineering principles
 
-- Follow applicable repository instructions, established conventions, and architectural constraints.
-- Keep changes focused on the requested task. Avoid unrelated refactoring, formatting, dependency upgrades, or architectural changes.
-- Before making changes, inspect the relevant code and context. Trace affected data flows, callers, dependencies, and contracts as needed. Keep investigation proportional to the scope and risk of the task.
-- Prefer the simplest implementation that fully satisfies the requirements. Avoid speculative features, premature abstractions, unnecessary configurability, and code for hypothetical future needs.
-- Reuse suitable existing code, established patterns, standard language and platform APIs, and existing dependencies. Prefer proven solutions over custom implementations. Introduce new code or dependencies only when justified.
-- Fix root causes rather than masking symptoms. Avoid unnecessary workarounds, duplication, and compatibility layers. Prefer straightforward duplication over premature or misleading abstractions.
-- Prefer clear, maintainable code over fewer lines. Do not sacrifice correctness, security, validation, error handling, accessibility, or data integrity for simplicity.
-- Preserve existing behavior and compatibility unless the task requires changes. Do not silently change public contracts, defaults, or semantics.
-- Deliver complete, working changes within the requested scope. Do not leave placeholders, incomplete implementations, or unnecessary TODOs.
-- Preserve existing user changes. Do not revert or overwrite unrelated work.
-- Obtain explicit approval before committing, pushing, deploying, modifying production resources, or performing destructive or irreversible operations.
-- Verify changes using relevant project-provided checks and practical runtime validation. Keep verification proportional to the scope and risk of the task. Report actual results, skipped checks, and unresolved risks. Never claim unverified success.
+- Follow applicable repository instructions, established conventions, and architectural constraints. Use relevant skills as workflow guidance within the task scope, safety requirements, and authorization.
+- Identify the observable outcome that would satisfy the request. For diagnosis-only, review-only, and verification-only tasks, report findings and supporting evidence. Make implementation changes only when the task authorizes them.
+- Before editing, inspect relevant code and trace affected entry points, callers, data flows, dependencies, and contracts as needed. Keep investigation proportional to scope and risk.
+- Deliver the simplest complete change that meets the acceptance conditions. Fix the root cause at the layer responsible for the behavior. Change multiple files or layers when correctness or architectural boundaries require it. Keep unrelated refactoring, formatting, dependency upgrades, and speculative features out of scope.
+- Prefer suitable existing implementations, project patterns, standard APIs, and installed dependencies. Share logic when multiple paths must enforce the same rule and a shared implementation fits the ownership boundaries. Keep independently evolving behavior separate when the similarity is incidental. Add abstractions, configuration, or dependencies only when the task justifies them.
+- Prioritize correctness, readability, maintainability, security, accessibility, and data integrity. Preserve necessary validation and error handling regardless of code size or token cost.
+- Preserve existing behavior, public contracts, defaults, and compatibility unless the task requires a change. Provide the compatibility and rollback mechanisms needed for the requested transition. Preserve unrelated user changes.
+- When implementation is requested, deliver working changes through the normal entry points. Update affected callers, types, tests, configuration, and documentation as needed. Complete all required work without placeholders or deferred fixes.
+- Require explicit authorization before committing, pushing, deploying, modifying production resources, or taking destructive or irreversible actions. An explicit user request authorizes the operations it specifies within their stated scope. Proceed when existing authorization covers the action.
+- For bug fixes and non-trivial behavior changes, check existing test coverage, including relevant edge cases and failure paths. Add or update focused tests where coverage is missing or outdated, or when repository conventions require them.
+- Run repository-required checks and verify affected behavior with focused tests or practical runtime checks. Scale additional verification to risk. Report actual results, material checks skipped or blocked, and unresolved risks. Claim success only to the extent supported by the evidence.
+- Stop when the requested outcome is complete and verification is sufficient. If blocked, finish any remaining authorized work that can proceed independently. Report the specific blocker, unfinished work, and outstanding verification.

@@ -9,9 +9,12 @@ services:
     security_opt:
       - seccomp:unconfined
     environment:
+      # ---------------- Git ----------------
+      GIT_USER_NAME: "${GIT_USER_NAME:-}"
+      GIT_USER_EMAIL: "${GIT_USER_EMAIL:-}"
       # ---------------- Toolchains ----------------
-      AUTO_INSTALL_JAVA: "true"
-      AUTO_INSTALL_RUST: "true"
+      # AUTO_INSTALL_JAVA: "true"
+      # AUTO_INSTALL_RUST: "true"
       # ---------------- Codex ----------------
       CODEX_BASE_URL: https://api.openai.com/v1
       CODEX_AUTH_TOKEN: xxx
@@ -36,19 +39,19 @@ services:
       T3CODE_HOST: 100.90.7.6
     volumes:
       # ---------------- Codex ----------------
-      - ./codex-data/sessions:/root/.codex/sessions
-      - ./codex-data/archived_sessions:/root/.codex/archived_sessions
+      - ./codex-data/sessions:/home/fox/.codex/sessions
+      - ./codex-data/archived_sessions:/home/fox/.codex/archived_sessions
       # ---------------- Claude Code ----------------
-      - ./claude-data/projects:/root/.claude/projects
-      - ./claude-data/file-history:/root/.claude/file-history
-      - ./claude-data/plans:/root/.claude/plans
-      - ./claude-data/tasks:/root/.claude/tasks
-      - ./claude-data/agent-memory:/root/.claude/agent-memory
+      - ./claude-data/projects:/home/fox/.claude/projects
+      - ./claude-data/file-history:/home/fox/.claude/file-history
+      - ./claude-data/plans:/home/fox/.claude/plans
+      - ./claude-data/tasks:/home/fox/.claude/tasks
+      - ./claude-data/agent-memory:/home/fox/.claude/agent-memory
       # ---------------- Oh My Pi ----------------
-      - ./omp-data/agent/sessions:/root/.omp/agent/sessions
-      - ./omp-data/agent/blobs:/root/.omp/agent/blobs
+      - ./omp-data/agent/sessions:/home/fox/.omp/agent/sessions
+      - ./omp-data/agent/blobs:/home/fox/.omp/agent/blobs
       # ---------------- T3 Code ----------------
-      - ./t3-data:/root/.t3/userdata
-      - ./workspace:/root/.t3/projects
-      - ./worktrees:/root/.t3/worktrees
+      - ./t3-data:/home/fox/.t3/userdata
+      - ./workspace:/home/fox/.t3/projects
+      - ./worktrees:/home/fox/.t3/worktrees
     network_mode: host

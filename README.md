@@ -10,7 +10,7 @@ An Arch Linux container for AI-assisted development with Codex, Claude Code, Oh 
 - **Agent integrations:** Context7, Exa Skills, Ponytail, RTK, and Caveman. See `Dockerfile` for installation targets.
 - **Utilities:** Git, OpenSSH, curl, wget, jq, yq, ripgrep, fd, tree, and more.
 
-The base image is `archlinux:base-devel`, and the default time zone is `America/Los_Angeles`. The build commands target `linux/amd64`; the JDK download also targets x86_64.
+The base image is `archlinux:base-devel`, and the default time zone is `America/Los_Angeles`. The build commands target `linux/amd64`. The container runs as `fox` (UID and GID `1000`) with home directory `/home/fox`.
 
 Java and Rust are installed at container startup by `env/java.sh` and `env/rust.sh`, before agent configuration and T3 Code. The first start requires network access and waits for both installations. Successful installations are marked and skipped on subsequent starts; installation failures stop startup. These toolchains are not bind-mounted by Compose, so recreating the container installs them again.
 
@@ -32,9 +32,13 @@ Edit `compose.yaml`:
 
 ### 2. Start the container
 
-Run from the repository root:
+Run from the repository root. Create the bind-mount directories before starting Compose so Docker does not create them as root.
 
 ```bash
+mkdir -p workspace worktrees t3-data \
+  codex-data/{sessions,archived_sessions} \
+  claude-data/{projects,file-history,plans,tasks,agent-memory} \
+  omp-data/agent/{sessions,blobs}
 docker compose up -d
 docker logs -f coding-agent
 ```
@@ -60,7 +64,7 @@ claude
 omp
 ```
 
-The default working directory is `/root/.t3/projects`, mapped to `./workspace` on the host. Enter a project directory before starting an agent.
+The default working directory is `/home/fox/.t3/projects`, mapped to `./workspace` on the host. Enter a project directory before starting an agent.
 
 ## Environment variables
 
@@ -68,6 +72,8 @@ Set these values under `environment` in `compose.yaml`:
 
 | Variable | Default or current configuration | Purpose |
 | --- | --- | --- |
+| `GIT_USER_NAME` | Empty | Sets Git's global `user.name` at startup when provided |
+| `GIT_USER_EMAIL` | Empty | Sets Git's global `user.email` at startup when provided |
 | `CODEX_BASE_URL` | Empty string by default in the script | Custom API endpoint for Codex and OMP |
 | `CODEX_AUTH_TOKEN` | Empty string by default in the script | API credential for Codex and OMP |
 | `CODEX_MODEL` | `gpt-6.2-sol` | Default model for Codex, OMP, and T3 |
@@ -94,15 +100,24 @@ These host paths are relative to the directory containing `compose.yaml` and are
 
 | Host path | Container path | Contents |
 | --- | --- | --- |
-| `./workspace` | `/root/.t3/projects` | Project code |
-| `./worktrees` | `/root/.t3/worktrees` | Project worktrees |
-| `./t3-data` | `/root/.t3/userdata` | T3 Code user data |
-| `./codex-data/sessions` | `/root/.codex/sessions` | Codex sessions |
-| `./codex-data/archived_sessions` | `/root/.codex/archived_sessions` | Archived Codex sessions |
-| `./claude-data/{projects,file-history,plans,tasks,agent-memory}` | Corresponding subdirectories under `/root/.claude/` | Claude Code projects, history, plans, tasks, and memory |
-| `./omp-data/agent/{sessions,blobs}` | Corresponding subdirectories under `/root/.omp/agent/` | OMP sessions and attachment data |
+| `./workspace` | `/home/fox/.t3/projects` | Project code |
+| `./worktrees` | `/home/fox/.t3/worktrees` | Project worktrees |
+| `./t3-data` | `/home/fox/.t3/userdata` | T3 Code user data |
+| `./codex-data/sessions` | `/home/fox/.codex/sessions` | Codex sessions |
+| `./codex-data/archived_sessions` | `/home/fox/.codex/archived_sessions` | Archived Codex sessions |
+| `./claude-data/{projects,file-history,plans,tasks,agent-memory}` | Corresponding subdirectories under `/home/fox/.claude/` | Claude Code projects, history, plans, tasks, and memory |
+| `./omp-data/agent/{sessions,blobs}` | Corresponding subdirectories under `/home/fox/.omp/agent/` | OMP sessions and attachment data |
 
-**Configuration overrides:** On every container start, `config.sh` updates agent configuration from environment variables and first overwrites `/root/.t3/userdata/settings.json` with the image's template. Settings changed in T3 may reset on the next start, even though this file is in a persistent directory.
+Ensure UID/GID `1000:1000` can write to the mounted paths before recreating the container. To transfer root-owned entries from an earlier container on a standard Linux Docker install, run this on the host from the repository root after stopping the old container.
+
+```bash
+sudo chown -R --from=0 1000:1000 \
+  workspace worktrees t3-data codex-data claude-data omp-data
+```
+
+Saved project paths under `/root/.t3` may need to be reopened using `/home/fox/.t3`. If a linked Git worktree still points to an old absolute path, run `git worktree repair` from the main checkout with the worktree's new path.
+
+**Configuration overrides.** On every container start, `config.sh` updates agent configuration from environment variables and first overwrites `/home/fox/.t3/userdata/settings.json` with the image's template. Settings changed in T3 may reset on the next start, even though this file is in a persistent directory.
 
 Templates in `config` are installed when the image is built, not mounted at runtime. Rebuild the image after changing templates to make those changes permanent. Container files outside the listed mounts may be lost when the container is recreated.
 
@@ -167,7 +182,7 @@ docker compose down
 
 ## Security notes
 
-- The container runs as root, uses host networking, and sets `seccomp:unconfined`. Do not treat it as a strongly isolated sandbox for untrusted code.
+- The container uses host networking and sets `seccomp:unconfined`. The `fox` user can run any command as root with passwordless sudo. Do not treat the container as a strongly isolated sandbox for untrusted code.
 - Agents can modify mounted projects and worktrees. Keep important code under version control and maintain backups.
 - API credentials enter through environment variables and are written to agent configuration files inside the container. Never commit real credentials or publish configuration or diagnostic output containing them.
 - Bind T3 Code only to trusted interfaces and restrict access with a firewall. Do not expose it directly to the public internet.

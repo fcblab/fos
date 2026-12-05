@@ -1,14 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
-if [ -f "${CARGO_HOME:-$HOME/.cargo}/.foxos-installed" ]; then
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+if [ -f "${cargo_home}/.foxos-installed" ] && pacman -Q rustup >/dev/null 2>&1; then
     exit 0
 fi
 
-curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs \
-    | sh -s -- -y --no-modify-path --default-toolchain stable \
-        --profile minimal --component rustfmt,clippy,rust-analyzer,rust-src
+sudo pacman -S --needed --noconfirm rustup
+rustup set profile minimal
+rustup toolchain install stable --component rustfmt,clippy,rust-analyzer,rust-src
+rustup default stable
 rustc --version
 cargo --version
 rust-analyzer --version
-touch "${CARGO_HOME:-$HOME/.cargo}/.foxos-installed"
+mkdir -p "${cargo_home}"
+touch "${cargo_home}/.foxos-installed"

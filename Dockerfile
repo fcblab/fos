@@ -6,20 +6,29 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ENV LANG=C.UTF-8 \
     TZ=America/Los_Angeles \
-    PATH="/root/.local/bin:/root/.local/share/pnpm/bin:/root/.bun/bin:/root/go/bin:/root/.cargo/bin:/opt/java/bin:${PATH}" \
-    JAVA_HOME="/opt/java" \
+    JAVA_HOME="/usr/lib/jvm/default" \
     NPM_CONFIG_AUDIT=false \
-    NPM_CONFIG_FUND=false \
-    BUN_INSTALL="/root/.bun"
+    NPM_CONFIG_FUND=false
 
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     pacman -Syu --noconfirm --needed \
-        tzdata curl wget git unzip zip  \
+        tzdata curl wget git unzip zip sudo \
         jq go-yq ripgrep fd tree \
         openssh \
         python python-pip uv \
         nodejs npm pnpm \
-        go
+        go go-tools
+
+# Create the runtime user and install yay as that user.
+RUN groupadd --gid 1000 fox \
+    && useradd --uid 1000 --gid fox --create-home --shell /bin/bash fox \
+    && printf '%s\n' 'fox ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/fox \
+    && chmod 0440 /etc/sudoers.d/fox \
+    && visudo -cf /etc/sudoers \
+    && sudo -iu fox git clone --depth=1 https://aur.archlinux.org/yay-bin.git \
+    && sudo -iu fox bash -c 'cd yay-bin && makepkg --syncdeps --install --needed --noconfirm' \
+    && rm -rf /home/fox/yay-bin \
+    && sudo -iu fox yay --version
 
 # Configure timezone
 RUN ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime
@@ -45,12 +54,24 @@ RUN --mount=type=cache,target=/root/.npm \
     npm install -g @openai/codex@latest \
     && codex --version
 
+# Install integrations at build time without stdin.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g ctx7@latest wrangler@latest
+
+USER fox
+ENV HOME=/home/fox
+ENV PATH="${HOME}/.local/bin:${HOME}/.local/share/pnpm/bin:${HOME}/.bun/bin:${HOME}/go/bin:${HOME}/.cargo/bin:${PATH}" \
+    BUN_INSTALL="${HOME}/.bun"
+WORKDIR /home/fox
+
+RUN mkdir -p .bun/install .cache .local/share/pnpm go/pkg
+
 # Install Claude Code
 RUN curl -fsSL https://claude.ai/install.sh | bash \
     && claude --version
 
 # Install Bun and Oh My Pi
-RUN --mount=type=cache,target=/root/.bun/install/cache \
+RUN --mount=type=cache,target=/home/fox/.bun/install/cache,uid=1000,gid=1000 \
     curl -fsSL https://bun.sh/install | bash \
     && bun --version \
     && bun install -g @oh-my-pi/pi-coding-agent@latest \
@@ -62,23 +83,19 @@ RUN curl -fsSL https://t3.codes/install.sh | sh \
 
 # Install agent configurations
 RUN --mount=type=bind,source=config,target=/tmp/config \
-    install -Dm644 /tmp/config/codex.toml /root/.codex/config.toml \
-    && install -Dm644 /tmp/config/AGENTS.md /root/.codex/AGENTS.md \
-    && install -Dm644 /tmp/config/claude.json /root/.claude/settings.json \
-    && install -Dm644 /tmp/config/AGENTS.md /root/.claude/CLAUDE.md \
-    && install -Dm644 /tmp/config/omp-config.yml /root/.omp/agent/config.yml \
-    && install -Dm644 /tmp/config/omp-models.yml /root/.omp/agent/models.yml \
-    && install -Dm644 /tmp/config/AGENTS.md /root/.omp/agent/AGENTS.md \
-    && install -Dm644 /tmp/config/t3.json /root/.config/foxos/t3.json
-
-# Install integrations at build time without stdin.
-RUN --mount=type=cache,target=/root/.npm \
-    npm install -g ctx7@latest wrangler@latest
+    install -Dm644 /tmp/config/codex.toml "${HOME}/.codex/config.toml" \
+    && install -Dm644 /tmp/config/AGENTS.md "${HOME}/.codex/AGENTS.md" \
+    && install -Dm644 /tmp/config/claude.json "${HOME}/.claude/settings.json" \
+    && install -Dm644 /tmp/config/AGENTS.md "${HOME}/.claude/CLAUDE.md" \
+    && install -Dm644 /tmp/config/omp-config.yml "${HOME}/.omp/agent/config.yml" \
+    && install -Dm644 /tmp/config/omp-models.yml "${HOME}/.omp/agent/models.yml" \
+    && install -Dm644 /tmp/config/AGENTS.md "${HOME}/.omp/agent/AGENTS.md" \
+    && install -Dm644 /tmp/config/t3.json "${HOME}/.config/foxos/t3.json"
 
 COPY --chmod=755 skills.sh /usr/local/bin/foxos-skills.sh
 
-RUN --mount=type=cache,target=/root/.cache/pnpm \
-    --mount=type=cache,target=/root/.local/share/pnpm/store \
+RUN --mount=type=cache,target=/home/fox/.cache/pnpm,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/fox/.local/share/pnpm/store,uid=1000,gid=1000 \
     /usr/local/bin/foxos-skills.sh
 
 # https://www.rtk-ai.app/docs/getting-started/installation/ AGENTS.md + Hook
@@ -88,18 +105,18 @@ RUN curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | 
     && rtk init -g --agent omp --auto-patch </dev/null
 
 # https://github.com/JuliusBrussee/caveman/blob/main/INSTALL.md Skill (Codex) / Plugin (Claude + OMP)
-RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=cache,target=/root/.bun/install/cache \
+RUN --mount=type=cache,target=/home/fox/.npm,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/fox/.bun/install/cache,uid=1000,gid=1000 \
     npx --allow-git=root -y github:JuliusBrussee/caveman -- --only codex --non-interactive </dev/null \
     && claude plugin marketplace add JuliusBrussee/caveman </dev/null \
     && claude plugin install caveman@caveman </dev/null \
     && npx --allow-git=root -y github:JuliusBrussee/caveman -- --only omp --non-interactive </dev/null
 
 # https://oraios.github.io/serena/02-usage/010_installation.html MCP
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=cache,target=/root/.cache/go-build \
-    --mount=type=cache,target=/root/go/pkg/mod \
-    --mount=type=cache,target=/root/.npm \
+RUN --mount=type=cache,target=/home/fox/.cache/uv,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/fox/.cache/go-build,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/fox/go/pkg/mod,uid=1000,gid=1000 \
+    --mount=type=cache,target=/home/fox/.npm,uid=1000,gid=1000 \
     UV_LINK_MODE=copy uv tool install -p 3.13 serena-agent \
     && serena init </dev/null \
     && go install golang.org/x/tools/gopls@latest \
@@ -114,7 +131,7 @@ COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 EXPOSE 3773
 
-WORKDIR /root/.t3/projects
+WORKDIR /home/fox/.t3/projects
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 

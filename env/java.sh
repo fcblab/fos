@@ -1,15 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-if [ -f "${JAVA_HOME}/.foxos-installed" ]; then
+java_state_dir="${HOME}/.local/state/foxos"
+if [ -f "${java_state_dir}/java-installed" ] && pacman -Q liberica-jdk-25-full-bin >/dev/null 2>&1; then
     exit 0
 fi
 
-# https://bell-sw.com/pages/downloads/?version=java-25
-mkdir -p "${JAVA_HOME}"
-JAVA_URL=$(curl -fsSL 'https://api.bell-sw.com/v1/liberica/releases?version-feature=25&version-modifier=latest&os=linux&arch=x86&bitness=64&package-type=tar.gz&bundle-type=jdk&fields=downloadUrl,version' \
-    | jq -er 'max_by(.version | gsub("\\+"; ".") | split(".") | map(tonumber)).downloadUrl')
-curl -fsSL "${JAVA_URL}" | tar -xz --strip-components=1 -C "${JAVA_HOME}"
-"${JAVA_HOME}/bin/java" -version
-"${JAVA_HOME}/bin/javac" -version
-touch "${JAVA_HOME}/.foxos-installed"
+sudo pacman -S --needed --noconfirm java-runtime-common
+yay -S --needed --noconfirm liberica-jdk-25-full-bin
+sudo archlinux-java set liberica-jdk-25-full
+archlinux-java status
+java -version
+javac -version
+mkdir -p "${java_state_dir}"
+touch "${java_state_dir}/java-installed"

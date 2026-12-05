@@ -12,6 +12,13 @@ export CC_AUTH_TOKEN="${CC_AUTH_TOKEN:-}"
 export CC_MODEL="${CC_MODEL:-claude-opus-5-5[1m]}"
 export CC_THINKING_LEVEL="${CC_THINKING_LEVEL:-medium}"
 
+if [[ -n "${GIT_USER_NAME:-}" ]]; then
+  git config --global -- user.name "$GIT_USER_NAME"
+fi
+if [[ -n "${GIT_USER_EMAIL:-}" ]]; then
+  git config --global -- user.email "$GIT_USER_EMAIL"
+fi
+
 mkdir -p ~/.t3/userdata
 cp ~/.config/foxos/t3.json ~/.t3/userdata/settings.json
 
